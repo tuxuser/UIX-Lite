@@ -4,11 +4,15 @@
 // whatever is mounted, attach the image as \Device\CdRom0, quick reboot.
 // Cerbios keeps the mount across the reboot and boots the disc. The path is
 // the launcher's NT path (\Device\Harddisk0\Partition1\Games\Halo\default.iso).
-// Other BIOSes return false and the script carries on.
+// Any part of a split image (default.1.iso, default.2.iso) attaches all its
+// parts. Other BIOSes return false and the script carries on.
 
 #include "dash5960.h"
+#include "image_parts.h"
 
 #define MAX_SLICES 8
+
+_Static_assert(MAX_IMAGE_PARTS <= MAX_SLICES, "more parts than the attach request holds");
 
 typedef struct ATTACH_CERBIOS
 {
@@ -54,6 +58,20 @@ static int open_virtual_drive(HANDLE* h)
 	return NtOpenFile(h, 0x80100000, &oa, &io, 1, 0x60) >= 0;
 }
 
+static int file_exists(const char* path)
+{
+	ANSI_STRING name;
+	RtlInitAnsiString(&name, path);
+	OBJECT_ATTRIBUTES oa = { 0, &name, 0x40 /* OBJ_CASE_INSENSITIVE */ };
+	IO_STATUS_BLOCK io;
+	HANDLE h;
+	// FILE_READ_ATTRIBUTES | SYNCHRONIZE, FILE_SHARE_READ | FILE_SHARE_WRITE, FILE_SYNCHRONOUS_IO_NONALERT | FILE_NON_DIRECTORY_FILE
+	if (NtOpenFile(&h, 0x00100080, &oa, &io, 3, 0x60) < 0)
+		return 0;
+	NtClose(h);
+	return 1;
+}
+
 static int detach_cerbios(void)
 {
 	IO_STATUS_BLOCK io;
@@ -75,7 +93,6 @@ static int attach_cerbios(const char* path, BOOL cci)
 
 	ATTACH_CERBIOS* asd = (ATTACH_CERBIOS*)mem;
 	char* str = (char*)(asd + 1);
-	asd->SliceCount = 1;
 	asd->DeviceType = cci ? 'd' : 'D';
 
 	const char* mount = "\\Device\\CdRom0";
@@ -87,11 +104,22 @@ static int attach_cerbios(const char* path, BOOL cci)
 	asd->MountPoint.MaximumLength = asd->MountPoint.Length + 1;
 	str += n + 1;
 
-	for (n = 0; path[n]; n++)
-		str[n] = path[n];
-	str[n] = 0;
-	RtlInitAnsiString(&asd->SliceFile[0], str);
-	asd->SliceFile[0].MaximumLength = asd->SliceFile[0].Length + 1;
+	char* end = (char*)mem + size;
+	int parts = find_image_parts(path, str, (int)(end - str), file_exists);
+	if (!parts)
+	{
+		OutputDebugStringA("[iso] image parts missing, or the path is too long\n");
+		DWORD freeSize = 0;
+		NtFreeVirtualMemory(&mem, &freeSize, 0x8000 /* MEM_RELEASE */);
+		return 0;
+	}
+	asd->SliceCount = (BYTE)parts;
+	for (int i = 0; i < parts; i++)
+	{
+		RtlInitAnsiString(&asd->SliceFile[i], str);
+		asd->SliceFile[i].MaximumLength = asd->SliceFile[i].Length + 1;
+		str += asd->SliceFile[i].Length + 1;
+	}
 
 	IO_STATUS_BLOCK io;
 	HANDLE h;
@@ -136,7 +164,7 @@ static int get_image_path(const WCHAR* szPath, char* path, int cap, BOOL* cci)
 int THISCALL Config_LaunchDiscImage(void* pThis, const WCHAR* szPath)
 {
 	(void)pThis;
-	char path[260];
+	char path[MAX_IMAGE_PATH];
 	BOOL cci;
 	if (!get_image_path(szPath, path, sizeof(path), &cci))
 		return 0;

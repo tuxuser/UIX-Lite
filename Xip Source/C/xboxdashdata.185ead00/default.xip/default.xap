@@ -3986,6 +3986,8 @@ function FindLaunchFile(sFolder)
 	if(theConfig.DiscImagesSupported() == 0) return "";
 	if(theConfig.NtFileExists(sFolder + "\\default.iso")) return "default.iso";
 	if(theConfig.NtFileExists(sFolder + "\\default.cci")) return "default.cci";
+	if(theConfig.NtFileExists(sFolder + "\\default.1.iso")) return "default.1.iso";
+	if(theConfig.NtFileExists(sFolder + "\\default.1.cci")) return "default.1.cci";
 	return "";
 }
 

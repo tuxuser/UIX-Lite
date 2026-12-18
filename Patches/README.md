@@ -41,7 +41,7 @@ In VisualXIP, select features in the feature list. On the command line, use
 | `dvdregion` | Plays DVDs from any region |
 | `ram128` | Clears the XBE `Limit64Megabytes` initialization flag, allowing a RAM-upgraded Xbox or emulator to expose memory above 64 MB |
 | `skins` | Theseus-style skins from `T:\UIXLite\Skins\<Name>\`, switchable live from Settings > Skins |
-| `discimages` | Title folders with `default.iso` or `default.cci` show in the Launcher and boot (Cerbios) |
+| `discimages` | Title folders with `default.iso` or `default.cci`, or a split `default.1.iso` / `default.1.cci`, show in the Launcher and boot (Cerbios) |
 | `config` | File operations, XBE title information, and LAN-address functions exposed to XAP |
 | `ftp` | FTP file server on port 21 for pushing files to the console over the LAN |
 
