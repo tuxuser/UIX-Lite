@@ -11,6 +11,8 @@
 #include "net.h"
 #include "ftp.h"
 #include "uixlite.h"
+#include "launch.h"
+#include "launch_path.h"
 
 #define AF_INET        2
 #define SOCK_STREAM    1
@@ -846,6 +848,57 @@ static void cmd_size(Conn* c, const char* arg)
 	reply(c->cmd, line);
 }
 
+// Last words before a restart: the client sees the reply and the end of the
+// session before the network stack goes away.
+static void reply_and_close(Conn* c, const char* line)
+{
+	reply(c->cmd, line);
+	closesocket(c->cmd);
+	SleepEx(500, 0);
+}
+
+static char* skip_spaces(char* s)
+{
+	while (*s == ' ') s++;
+	return s;
+}
+
+// SITE EXEC <path>: start an XBE. SITE REBOOT: restart the console.
+static void cmd_site(Conn* c, char* arg)
+{
+	arg = skip_spaces(arg);
+	char* rest = arg;
+	while (*rest && *rest != ' ') rest++;
+	if (*rest == ' ') *rest++ = 0;
+	rest = skip_spaces(rest);
+	if (ieq(arg, "REBOOT"))
+	{
+		reply_and_close(c, "200 Rebooting.\r\n");
+		reboot_console();
+		return;
+	}
+	if (!ieq(arg, "EXEC"))
+	{
+		reply(c->cmd, "501 Use SITE EXEC <path> or SITE REBOOT.\r\n");
+		return;
+	}
+	char virt[PATH_MAX], real[PATH_MAX], launch[PATH_MAX + 32];
+	resolve(c->cwd, rest, virt, sizeof(virt));
+	DWORD a = map_real(virt, real, sizeof(real)) ? GetFileAttributesA(real) : INVALID_FILE_ATTRIBUTES;
+	if (a == INVALID_FILE_ATTRIBUTES || (a & FILE_ATTRIBUTE_DIRECTORY) || !launch_path(real, launch, sizeof(launch)))
+	{
+		reply(c->cmd, "550 No such file.\r\n");
+		return;
+	}
+	if (!prepare_launch(launch))
+	{
+		reply(c->cmd, "451 Launch failed.\r\n");
+		return;
+	}
+	reply_and_close(c, "200 Launching.\r\n");
+	launch_prepared();
+}
+
 // --- connection thread ------------------------------------------------------
 
 static DWORD STDCALL conn_thread(void* param)
@@ -1015,6 +1068,8 @@ static DWORD STDCALL conn_thread(void* param)
 			int ok = map_real(virt, real, sizeof(real)) && RemoveDirectoryA(real);
 			reply(c.cmd, ok ? "250 Directory removed.\r\n" : "550 Remove failed.\r\n");
 		}
+		else if (ieq(line, "SITE"))
+			cmd_site(&c, arg);
 		else if (ieq(line, "OPTS"))
 			reply(c.cmd, "200 Ok.\r\n");
 		else

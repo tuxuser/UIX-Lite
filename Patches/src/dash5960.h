@@ -141,6 +141,16 @@ typedef struct TIME_FIELDS
 	short Weekday;
 } TIME_FIELDS;
 
+typedef struct LAUNCH_DATA_PAGE
+{
+	DWORD dwLaunchDataType;
+	DWORD dwTitleId;
+	char  szLaunchPath[520];
+	DWORD dwFlags;
+	BYTE  pad[492];
+	BYTE  LaunchData[3072];
+} LAUNCH_DATA_PAGE;
+
 #define KIMPORT(type, slot) ((type)(*(void**)(slot)))
 #define RtlInitAnsiString       KIMPORT(void (STDCALL *)(ANSI_STRING*, const char*), 0x0001200c)
 #define RtlTimeToTimeFields     KIMPORT(void (STDCALL *)(const DWORD*, TIME_FIELDS*), 0x0001208c)
@@ -157,6 +167,9 @@ typedef struct TIME_FIELDS
 #define NtDeviceIoControlFile   KIMPORT(int (STDCALL *)(HANDLE, HANDLE, void*, void*, IO_STATUS_BLOCK*, DWORD, void*, DWORD, void*, DWORD), 0x00012114)
 #define NtAllocateVirtualMemory KIMPORT(int (STDCALL *)(void**, DWORD, DWORD*, DWORD, DWORD), 0x0001215c)
 #define NtFreeVirtualMemory     KIMPORT(int (STDCALL *)(void**, DWORD*, DWORD), 0x00012160)
+#define MmPersistContiguousMemory  KIMPORT(void (STDCALL *)(void*, DWORD, BOOL), 0x000120dc)
+#define MmAllocateContiguousMemory KIMPORT(void* (STDCALL *)(DWORD), 0x000120e0)
+#define LaunchDataPage          (**(LAUNCH_DATA_PAGE***)0x00012000) // a kernel variable: the slot holds its address
 #define XboxKrnlVersion         (*(WORD**)0x00012050) // Major, Minor, Build, Qfe
 
 // The dashboard

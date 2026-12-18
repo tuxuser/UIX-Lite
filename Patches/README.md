@@ -76,6 +76,16 @@ Pass=xbox      ; password
 Port=21        ; listen port
 ```
 
+Two SITE commands control the console:
+
+```
+SITE EXEC /E/Apps/ClassicXboxStore/default.xbe   ; starts an XBE
+SITE REBOOT                                      ; restarts the console
+```
+
+With `curl`: `curl -u xbox:xbox ftp://<console IP>/ -Q "SITE EXEC /E/Apps/ClassicXboxStore/default.xbe"`.
+The server closes the connection after its reply, so curl reports an error once the console restarts.
+
 The dashboard's LAN IP is available to skins as `theConfig.GetIPAddress()`
 (returns e.g. `192.168.1.50`), the same way `GetXdashVersion()` works, so a
 skin can show people where to point their FTP client.
