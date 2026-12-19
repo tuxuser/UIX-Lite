@@ -3984,11 +3984,18 @@ function FindLaunchFile(sFolder)
 {
 	if(theConfig.NtFileExists(sFolder + "\\default.xbe")) return "default.xbe";
 	if(theConfig.DiscImagesSupported() == 0) return "";
-	if(theConfig.NtFileExists(sFolder + "\\default.iso")) return "default.iso";
-	if(theConfig.NtFileExists(sFolder + "\\default.cci")) return "default.cci";
-	if(theConfig.NtFileExists(sFolder + "\\default.1.iso")) return "default.1.iso";
-	if(theConfig.NtFileExists(sFolder + "\\default.1.cci")) return "default.1.cci";
-	return "";
+	var sDrivePath = NtToDrivePath(sFolder);
+	if(sDrivePath == "") return "";
+	return theConfig.FindDiscImage(sDrivePath);
+}
+
+// "\Device\Harddisk0\Partition6\Games\Halo" to "N:\Games\Halo", or "" for a device without a drive letter
+function NtToDrivePath(sPath)
+{
+	var PathArray = Split(sPath,"\\");
+	var sDrive = GetDrivePath(PathArray[2],PathArray[3]);
+	if(sDrive == "") return "";
+	return sDrive + PathArray.slice(4,PathArray.length).join("\\");
 }
 
 function IsDiscImage(sFile)
@@ -4801,4 +4808,5 @@ function GetDrivePath(x,y)
 	if(x == "Harddisk1" & y == "Partition1") return "R:\\";
 	if(x == "Harddisk1" & y == "Partition6") return "P:\\";
 	if(x == "Harddisk1" & y == "Partition7") return "Q:\\";
+	return "";
 }

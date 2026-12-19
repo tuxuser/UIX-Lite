@@ -10,6 +10,7 @@ extern void skin_apply_current(void);
 extern int THISCALL Config_LaunchDiscImage(void* pThis, const WCHAR* szPath);
 extern void* THISCALL Config_GetDiscImageTitleID(void* pThis, const WCHAR* szPath);
 extern void* THISCALL Config_GetDiscImageTitleName(void* pThis, const WCHAR* szPath);
+extern void* THISCALL Config_FindDiscImage(void* pThis, const WCHAR* szFolder);
 extern void* THISCALL Config_ExportDiscImageTitleImage(void* pThis, void** args, int count);
 extern int THISCALL Config_DiscImagesSupported(void* pThis);
 extern void* THISCALL Config_GetIPAddress(void* pThis);
@@ -61,6 +62,7 @@ static const unsigned short s_szApplySkin[] = u"ApplySkin";
 static const unsigned short s_szLaunchDiscImage[] = u"LaunchDiscImage";
 static const unsigned short s_szGetDiscImageTitleID[] = u"GetDiscImageTitleID";
 static const unsigned short s_szGetDiscImageTitleName[] = u"GetDiscImageTitleName";
+static const unsigned short s_szFindDiscImage[] = u"FindDiscImage";
 static const unsigned short s_szExportDiscImageTitleImage[] = u"ExportDiscImageTitleImage";
 static const unsigned short s_szDiscImagesSupported[] = u"DiscImagesSupported";
 static const unsigned short s_szGetIPAddress[] = u"GetIPAddress";
@@ -103,8 +105,8 @@ ScriptFn* patch_config_getfunctionmap(void)
 		const ScriptFn* intEntry = 0;       // sig 2, int f(void)
 		const ScriptFn* stringEntry = 0;    // sig 8, string f(void), like GetXdashVersion
 		const ScriptFn* strStrEntry = 0;    // sig 5, string f(string), like Translate
-		// Reserve twenty-five possible extension entries plus the terminating zero entry.
-		for (const ScriptFn* f = dash_config_functions; f->code && n < MAX_FNS - 26; f++)
+		// Reserve twenty-six possible extension entries plus the terminating zero entry.
+		for (const ScriptFn* f = dash_config_functions; f->code && n < MAX_FNS - 27; f++)
 		{
 			s_fns[n++] = *f;
 			if (!voidEntry && f->sig == SIG_VOID)
@@ -129,6 +131,7 @@ ScriptFn* patch_config_getfunctionmap(void)
 			const ScriptFn* stringString = strStrEntry ? strStrEntry : &s_stringStringEntry;
 			add(&n, stringString, (void*)Config_GetDiscImageTitleID, s_szGetDiscImageTitleID);
 			add(&n, stringString, (void*)Config_GetDiscImageTitleName, s_szGetDiscImageTitleName);
+			add(&n, stringString, (void*)Config_FindDiscImage, s_szFindDiscImage);
 			add(&n, &s_genericEntry, (void*)Config_ExportDiscImageTitleImage, s_szExportDiscImageTitleImage);
 		}
 		if ((patch_features & FEATURE_CONFIG) && stringEntry)

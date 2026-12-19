@@ -14,7 +14,7 @@ For more information and community support, join us on [Discord](https://discord
 ## What is UIX Lite
 As stated in the title above UIX Lite is a collection of patches and XIP edits that adds some of the features of UIX to the stock 5960 MS Dash. 
 Some of these features include; 
-* A customizable Launcher to launch titles from your Xbox hard disk, including `default.iso` / `default.cci` disc images on Cerbios, split ones (`default.1.iso`, `default.2.iso`) too.
+* A customizable Launcher to launch titles from your Xbox hard disk, including `.iso` / `.cci` disc images on Cerbios. Put one image per title folder under any name, split or not (`Halo.iso`, `Halo.1.iso` + `Halo.2.iso`, or `Halo.part 00.iso` + `Halo.part 01.iso` as dvd2xbox writes them).
 * An in-dashboard FTP server for pushing files to the console over the network.
 * Background initialization of extended F/G partitions, with an indexing
   message only when they are accessed before initialization completes.

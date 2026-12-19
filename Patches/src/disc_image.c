@@ -4,8 +4,9 @@
 // whatever is mounted, attach the image as \Device\CdRom0, quick reboot.
 // Cerbios keeps the mount across the reboot and boots the disc. The path is
 // the launcher's NT path (\Device\Harddisk0\Partition1\Games\Halo\default.iso).
-// Any part of a split image (default.1.iso, default.2.iso) attaches all its
-// parts. Other BIOSes return false and the script carries on.
+// Any part of a split image (default.1.iso, default.2.iso, or
+// default.part 00.iso, default.part 01.iso) attaches all its parts.
+// Other BIOSes return false and the script carries on.
 
 #include "dash5960.h"
 #include "image_parts.h"
@@ -419,6 +420,48 @@ static int open_disc_xbe(IMAGE_READER* image, const WCHAR* szPath,
 		|| !open_image(image, path, cci))
 		return 0;
 	return find_image_xbe(image, xbeSector, xbeSize);
+}
+
+// theConfig.FindDiscImage(folder): the file name of the disc image in a
+// title folder ("N:\Games\Halo"), its first part when split, or "".
+void* THISCALL Config_FindDiscImage(void* pThis, const WCHAR* szFolder)
+{
+	(void)pThis;
+	char pattern[MAX_IMAGE_PATH];
+	char best[MAX_IMAGE_PATH];
+	WCHAR out[MAX_IMAGE_PATH];
+	best[0] = 0;
+	int n = 0;
+	for (; szFolder && szFolder[n] && n < MAX_IMAGE_PATH - 3; n++)
+		pattern[n] = (char)szFolder[n];
+	if (szFolder && !szFolder[n])
+	{
+		if (n && pattern[n - 1] != '\\')
+			pattern[n++] = '\\';
+		pattern[n++] = '*';
+		pattern[n] = 0;
+		WIN32_FIND_DATAA data;
+		HANDLE find = FindFirstFileA(pattern, &data);
+		if (find != INVALID_HANDLE_VALUE)
+		{
+			do
+			{
+				if (!(data.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) && is_better_image(data.cFileName, best))
+				{
+					int i = 0;
+					for (; data.cFileName[i]; i++)
+						best[i] = data.cFileName[i];
+					best[i] = 0;
+				}
+			} while (FindNextFileA(find, &data));
+			NtClose(find); // FindClose
+		}
+	}
+	int i = 0;
+	for (; best[i]; i++)
+		out[i] = (BYTE)best[i];
+	out[i] = 0;
+	return make_strobj(out);
 }
 
 // theConfig.GetDiscImageTitleID(imagePath): read default.xbe directly from

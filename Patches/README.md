@@ -41,7 +41,7 @@ In VisualXIP, select features in the feature list. On the command line, use
 | `dvdregion` | Plays DVDs from any region |
 | `ram128` | Clears the XBE `Limit64Megabytes` initialization flag, allowing a RAM-upgraded Xbox or emulator to expose memory above 64 MB |
 | `skins` | Theseus-style skins from `T:\UIXLite\Skins\<Name>\`, switchable live from Settings > Skins |
-| `discimages` | Title folders with `default.iso` or `default.cci`, or a split `default.1.iso` / `default.1.cci`, show in the Launcher and boot (Cerbios) |
+| `discimages` | Title folders with a `.iso` or `.cci` image of any name, single or split as `name.1.iso` or `name.part 00.iso`, show in the Launcher and boot (Cerbios) |
 | `config` | File operations, XBE title information, and LAN-address functions exposed to XAP |
 | `ftp` | FTP file server on port 21 for pushing files to the console over the LAN |
 
@@ -181,6 +181,7 @@ Callable from XAP as `theConfig.<name>(...)`:
 | `GetDiscImageTitleID(imagePath)` | string | Read the 8-hex TitleID from `default.xbe` inside an XISO or LZ4-compressed CCI; returns empty for invalid images |
 | `GetDiscImageTitleName(imagePath)` | string | Read the certificate title from `default.xbe` inside an XISO or LZ4-compressed CCI |
 | `ExportDiscImageTitleImage(imagePath, imageDestination)` | bool | Export the raw `$$XTIMAGE` section from `default.xbe` inside an XISO or LZ4-compressed CCI |
+| `FindDiscImage(folder)` | string | File name of the disc image in a title folder (`N:\Games\Halo`), its first part when split; empty when there is none |
 | `DiscImagesSupported()` | int | 1 if Cerbios's virtual drive is present |
 | `GetIPAddress()` | string | The console's LAN IP, e.g. `192.168.1.50` (`hostinfo.c`) |
 | `GetXbeTitleID(path)` | string | 8-hex TitleID from a title's `default.xbe`, e.g. `4D530064` (`fileops.c`) |
